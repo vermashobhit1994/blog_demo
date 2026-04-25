@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Home from './pages/Home';
 import PostPage from './pages/PostPage';
 import EditPage from './pages/EditPage';
+import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Layout from './components/Layout';
 
@@ -26,30 +27,44 @@ export default function App() {
   return (
     <AuthProvider>
       <Router>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/post/:id" element={<PostPage />} />
-            <Route path="/login" element={<Login />} />
-            
-            <Route 
-              path="/edit/:id" 
-              element={
+        <Routes>
+          <Route path="/login" element={<Layout><Login /></Layout>} />
+          
+          <Route path="/" element={<Layout><Home /></Layout>} />
+          <Route path="/post/:id" element={<Layout><PostPage /></Layout>} />
+          
+          <Route 
+            path="/dashboard" 
+            element={
+              <Layout>
+                <PrivateRoute roles={['admin', 'author']}>
+                  <Dashboard />
+                </PrivateRoute>
+              </Layout>
+            } 
+          />
+          
+          <Route 
+            path="/edit/:id" 
+            element={
+              <Layout>
                 <PrivateRoute roles={['admin', 'author']}>
                   <EditPage />
                 </PrivateRoute>
-              } 
-            />
-            <Route 
-              path="/create" 
-              element={
+              </Layout>
+            } 
+          />
+          <Route 
+            path="/create" 
+            element={
+              <Layout>
                 <PrivateRoute roles={['admin', 'author']}>
                   <EditPage />
                 </PrivateRoute>
-              } 
-            />
-          </Routes>
-        </Layout>
+              </Layout>
+            } 
+          />
+        </Routes>
       </Router>
     </AuthProvider>
   );

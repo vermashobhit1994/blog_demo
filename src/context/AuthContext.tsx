@@ -1,13 +1,13 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { auth } from '../lib/firebase';
 import { supabase } from '../lib/supabase';
-import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { UserProfile, UserRole } from '../types';
 
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
-  signIn: () => Promise<void>;
+  signInGoogle: () => Promise<void>;
+  signUpEmail: (email: string, pass: string, name: string) => Promise<void>;
+  signInEmail: (email: string, pass: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -33,7 +33,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data) {
         setUser(data as UserProfile);
       } else {
-        // Bootstrap specific emails as admins
         const adminEmails = ['vermashobhit1994@gmail.com'];
         const role: UserRole = adminEmails.includes(email.toLowerCase()) ? 'admin' : 'viewer';
         
@@ -56,34 +55,84 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        await fetchProfile(firebaseUser.uid, firebaseUser.email || '', firebaseUser.displayName || 'Anonymous');
+    // 1. Check current session on mount
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        fetchProfile(
+          session.user.id, 
+          session.user.email || '', 
+          session.user.user_metadata?.full_name || 'Anonymous'
+        );
+      }
+      setLoading(false);
+    });
+
+    // 2. Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user) {
+        await fetchProfile(
+          session.user.id, 
+          session.user.email || '', 
+          session.user.user_metadata?.full_name || 'Anonymous'
+        );
       } else {
         setUser(null);
       }
       setLoading(false);
     });
-    return unsubscribe;
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const signIn = async () => {
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+  const signInGoogle = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+    });
+    if (error) throw error;
+  };
+
+  const signUpEmail = async (email: string, pass: string, name: string) => {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: pass,
+      options: {
+        data: {
+          full_name: name
+        }
+      }
+    });
+    if (error) throw error;
+    if (data.user) {
+      await fetchProfile(data.user.id, email, name);
+    }
+  };
+
+  const signInEmail = async (email: string, pass: string) => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: pass,
+    });
+    if (error) throw error;
   };
 
   const logout = async () => {
-    await signOut(auth);
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
   };
 
   const refreshProfile = async () => {
-    if (auth.currentUser) {
-      await fetchProfile(auth.currentUser.uid, auth.currentUser.email || '', auth.currentUser.displayName || '');
+    const { data: { user: supabaseUser } } = await supabase.auth.getUser();
+    if (supabaseUser) {
+      await fetchProfile(
+        supabaseUser.id, 
+        supabaseUser.email || '', 
+        supabaseUser.user_metadata?.full_name || ''
+      );
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, logout, refreshProfile }}>
+    <AuthContext.Provider value={{ user, loading, signInGoogle, signUpEmail, signInEmail, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

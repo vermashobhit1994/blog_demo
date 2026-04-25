@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { db } from '../lib/firebase';
-import { doc, getDoc, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { Post, Comment } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { formatDate, handleFirestoreError } from '../lib/utils';
+import { formatDate } from '../lib/utils';
 import { MessageSquare, Calendar, User, Sparkles, Send, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';

@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { db, auth } from '../lib/firebase';
 import { supabase } from '../lib/supabase';
 import { Post } from '../types';
 import { Link } from 'react-router-dom';
